@@ -1,0 +1,81 @@
+{% extends 'mastery/base.html' %}
+{% load mastery_extras %}
+
+{% block title %}{{ champion_name }} — {{ game_name }}#{{ tag_line }}{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <a href="{% url 'mastery:list' game_name=game_name tag_line=tag_line %}"
+     class="text-sm text-amber-400 hover:underline">
+    &larr; Back to masteries
+  </a>
+</div>
+
+<div class="relative overflow-hidden rounded-2xl mb-6 border border-slate-700 h-56">
+  {% if champion_splash %}
+    <div class="absolute inset-0 bg-cover bg-center scale-105"
+         style="background-image: url('{{ champion_splash }}'); filter: blur(2px);"></div>
+  {% endif %}
+  <div class="absolute inset-0 bg-gradient-to-r from-slate-900/85 via-slate-900/40 to-transparent"></div>
+  <div class="relative z-10 flex flex-col justify-end h-full p-6">
+    <h1 class="text-4xl font-semibold drop-shadow-lg">
+      <span class="text-amber-400">{{ champion_name }}</span>
+    </h1>
+    <p class="text-sm text-slate-200 drop-shadow mt-1">
+      Last games of
+      <span class="text-amber-400">{{ game_name }}</span><span class="text-slate-300">#{{ tag_line }}</span>
+      on this champion
+    </p>
+  </div>
+</div>
+
+{% if error %}
+  <div class="p-4 rounded-lg bg-red-900/40 border border-red-700 text-red-200">
+    {{ error }}
+  </div>
+{% elif matches %}
+  <div class="overflow-x-auto rounded-2xl border border-slate-700">
+    <table class="w-full text-left font-mono text-sm">
+      <thead class="bg-slate-800 text-slate-300 uppercase text-xs">
+        <tr>
+          <th class="px-4 py-3">Result</th>
+          <th class="px-4 py-3 text-right">KDA</th>
+          <th class="px-4 py-3 text-right">Ratio</th>
+          <th class="px-4 py-3 text-right">CS</th>
+          <th class="px-4 py-3 text-right">Damage</th>
+          <th class="px-4 py-3 text-right">Duration</th>
+          <th class="px-4 py-3">Queue</th>
+          <th class="px-4 py-3">When</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800">
+        {% for g in matches %}
+          <tr class="hover:bg-slate-800/50">
+            <td class="px-4 py-2">
+              {% if g.win %}
+                <span class="text-emerald-400 font-semibold">Victory</span>
+              {% else %}
+                <span class="text-red-400 font-semibold">Defeat</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-2 text-right">{{ g.kills }} / {{ g.deaths }} / {{ g.assists }}</td>
+            <td class="px-4 py-2 text-right">{{ g.kda }}</td>
+            <td class="px-4 py-2 text-right">{{ g.cs }}</td>
+            <td class="px-4 py-2 text-right">{{ g.damage|intdot }}</td>
+            <td class="px-4 py-2 text-right">{{ g.duration_min }}m {{ g.duration_sec }}s</td>
+            <td class="px-4 py-2">{{ g.queue }}</td>
+            <td class="px-4 py-2 text-slate-400">{{ g.when }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="text-slate-400 text-xs mt-4">
+    Showing all games on {{ champion_name }} within the last 40 matches ({{ matches|length }} found).
+  </p>
+{% else %}
+  <p class="text-slate-400">
+    No recent games found on {{ champion_name }} within the last 40 matches.
+  </p>
+{% endif %}
+{% endblock %}

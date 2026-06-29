@@ -1,4 +1,14 @@
+anyio==4.14.1
 asgiref==3.11.1
+certifi==2026.6.17
 Django==6.0.6
+gunicorn==26.0.0
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.28.1
+idna==3.18
+packaging==26.2
+psycopg2-binary==2.9.12
+python-decouple==3.8
 sqlparse==0.5.5
 tzdata==2026.2

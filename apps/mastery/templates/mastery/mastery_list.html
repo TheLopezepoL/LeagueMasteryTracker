@@ -1,0 +1,313 @@
+{% extends 'mastery/base.html' %}
+{% load mastery_extras %}
+
+{% block title %}{{ game_name }}#{{ tag_line }} — Masteries{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <a href="{% url 'mastery:index' %}" class="text-sm text-amber-400 hover:underline">
+    &larr; New search
+  </a>
+</div>
+
+<h1 class="text-2xl font-semibold mb-6">
+  <span class="text-amber-400">{{ game_name }}</span><span class="text-slate-400">#{{ tag_line }}</span>
+</h1>
+
+{% if error %}
+  <div class="p-4 rounded-lg bg-red-900/40 border border-red-700 text-red-200">
+    {{ error }}
+  </div>
+{% elif masteries %}
+  <div class="mb-4 p-4 rounded-2xl bg-slate-800 border border-slate-700">
+    <p class="text-xs uppercase text-slate-400 mb-3">Filter by role</p>
+    <div class="flex flex-wrap gap-4">
+      {% for role in available_roles %}
+        <label class="inline-flex items-center gap-2 cursor-pointer text-sm">
+          <input type="checkbox" class="role-filter accent-amber-400" value="{{ role }}" checked />
+          <span>{{ role }}</span>
+        </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="mb-4 p-4 rounded-2xl bg-slate-800 border border-slate-700">
+    <div class="flex justify-between text-xs uppercase text-slate-400 mb-3">
+      <span>Filter by mastery level</span>
+      <span>
+        <span id="level-min-value" class="text-amber-400 font-mono">{{ level_min }}</span>
+        <span class="mx-1">–</span>
+        <span id="level-max-value" class="text-amber-400 font-mono">{{ level_max }}</span>
+      </span>
+    </div>
+    <div class="relative h-6 px-2">
+      <div class="absolute left-2 right-2 top-1/2 -translate-y-1/2 h-1.5 bg-slate-700 rounded-full"></div>
+      <div id="level-range-fill" class="absolute top-1/2 -translate-y-1/2 h-1.5 bg-amber-400/60 rounded-full"></div>
+      <input type="range" id="level-min" class="dual-range"
+             min="{{ level_min }}" max="{{ level_max }}" value="{{ level_min }}" />
+      <input type="range" id="level-max" class="dual-range"
+             min="{{ level_min }}" max="{{ level_max }}" value="{{ level_max }}" />
+    </div>
+  </div>
+
+  <style>
+    .dual-range {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      pointer-events: none;
+      -webkit-appearance: none;
+      appearance: none;
+      margin: 0;
+    }
+    .dual-range::-webkit-slider-runnable-track { background: transparent; height: 6px; }
+    .dual-range::-moz-range-track { background: transparent; height: 6px; }
+    .dual-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      pointer-events: auto;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #fbbf24;
+      border: 2px solid #0f172a;
+      cursor: pointer;
+      margin-top: -6px;
+      position: relative;
+      z-index: 2;
+    }
+    .dual-range::-moz-range-thumb {
+      pointer-events: auto;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #fbbf24;
+      border: 2px solid #0f172a;
+      cursor: pointer;
+    }
+  </style>
+
+  <div class="overflow-x-auto rounded-2xl border border-slate-700">
+    <table id="mastery-table" class="w-full text-left font-mono text-sm">
+      <thead class="bg-slate-800 text-slate-300 uppercase text-xs select-none">
+        <tr>
+          <th class="px-4 py-3 cursor-pointer hover:text-amber-400" data-sort-key="name" data-sort-type="string">
+            Champion <span class="sort-arrow text-slate-500">↕</span>
+          </th>
+          <th class="px-4 py-3 text-right cursor-pointer hover:text-amber-400" data-sort-key="level" data-sort-type="number">
+            Level <span class="sort-arrow text-amber-400">↓</span>
+          </th>
+          <th class="px-4 py-3 text-right cursor-pointer hover:text-amber-400" data-sort-key="points" data-sort-type="number">
+            Points <span class="sort-arrow text-slate-500">↕</span>
+          </th>
+          <th class="px-4 py-3 text-right cursor-pointer hover:text-amber-400" data-sort-key="pointsnext" data-sort-type="number">
+            Points (current / next level) <span class="sort-arrow text-slate-500">↕</span>
+          </th>
+          <th class="px-4 py-3 text-right cursor-pointer hover:text-amber-400" data-sort-key="marks" data-sort-type="number">
+            Marks (earned / required) <span class="sort-arrow text-slate-500">↕</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800">
+        {% for m in masteries %}
+          <tr class="hover:bg-slate-800/50"
+              data-name="{{ m.champion_name }}"
+              data-roles="{{ m.champion_roles|join:',' }}"
+              data-level="{{ m.champion_level }}"
+              data-points="{{ m.champion_points }}"
+              data-pointsnext="{{ m.sort_points_progress }}"
+              data-marks="{{ m.marks_earned }}">
+            <td class="px-4 py-2">
+              <div class="flex items-center gap-3">
+                {% if m.champion_icon %}
+                  <img src="{{ m.champion_icon }}" alt="{{ m.champion_name }}"
+                       class="w-8 h-8 rounded-md border border-slate-700" loading="lazy" />
+                {% endif %}
+                <a href="{% url 'mastery:champion_matches' game_name=game_name tag_line=tag_line champion_id=m.champion_id %}"
+                   class="hover:text-amber-400 hover:underline">{{ m.champion_name }}</a>
+              </div>
+            </td>
+            <td class="px-4 py-2 text-right">{{ m.champion_level }}</td>
+            <td class="px-4 py-2 text-right">{{ m.champion_points|intdot }}</td>
+            <td class="px-4 py-2 text-right">
+              {% if m.points_until_next_level %}
+                {{ m.points_since_last_level|intdot }} / {{ m.points_for_next_level|intdot }}
+              {% else %}
+                <span class="text-slate-500">— max —</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-2 text-right">
+              {% if m.marks_required %}
+                {{ m.marks_earned }} / {{ m.marks_required }}
+              {% else %}
+                <span class="text-slate-500">— max —</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="text-slate-400 text-xs mt-4">
+    <span id="visible-count">{{ masteries|length }}</span> / {{ masteries|length }} champions. Click any column header to sort.
+  </p>
+  <p class="text-slate-500 text-xs mt-1" id="warm-status">
+    Loading recent match history in background…
+  </p>
+
+  <script>
+    (function () {
+      const table = document.getElementById('mastery-table');
+      const tbody = table.querySelector('tbody');
+      const headers = table.querySelectorAll('th[data-sort-key]');
+      const checkboxes = document.querySelectorAll('.role-filter');
+      const visibleCount = document.getElementById('visible-count');
+      const levelMinInput = document.getElementById('level-min');
+      const levelMaxInput = document.getElementById('level-max');
+      const levelMinLabel = document.getElementById('level-min-value');
+      const levelMaxLabel = document.getElementById('level-max-value');
+      const levelFill = document.getElementById('level-range-fill');
+      let currentKey = 'level';
+      let currentDir = 'desc';
+
+      function updateFill() {
+        const lo = Number(levelMinInput.min);
+        const hi = Number(levelMinInput.max);
+        const range = hi - lo;
+        if (range === 0) {
+          levelFill.style.left = '8px';
+          levelFill.style.right = '8px';
+          return;
+        }
+        const a = ((Number(levelMinInput.value) - lo) / range) * 100;
+        const b = ((Number(levelMaxInput.value) - lo) / range) * 100;
+        levelFill.style.left = 'calc(' + a + '% + 8px - ' + (a * 0.16) + 'px)';
+        levelFill.style.right = 'calc(' + (100 - b) + '% + 8px - ' + ((100 - b) * 0.16) + 'px)';
+      }
+
+      function applyFilter() {
+        const checked = Array.from(checkboxes)
+          .filter(function (c) { return c.checked; })
+          .map(function (c) { return c.value; });
+        const minLvl = Number(levelMinInput.value);
+        const maxLvl = Number(levelMaxInput.value);
+        levelMinLabel.textContent = minLvl;
+        levelMaxLabel.textContent = maxLvl;
+        updateFill();
+        const rows = tbody.querySelectorAll('tr');
+        let shown = 0;
+        rows.forEach(function (r) {
+          const roles = (r.dataset.roles || '').split(',').filter(Boolean);
+          const roleMatch = roles.some(function (role) { return checked.indexOf(role) !== -1; });
+          const lvl = Number(r.dataset.level);
+          const lvlMatch = lvl >= minLvl && lvl <= maxLvl;
+          const matches = roleMatch && lvlMatch;
+          r.style.display = matches ? '' : 'none';
+          if (matches) shown += 1;
+        });
+        visibleCount.textContent = shown;
+      }
+
+      function sortRows(key, type, dir) {
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        rows.sort(function (a, b) {
+          let av = a.dataset[key];
+          let bv = b.dataset[key];
+          if (type === 'number') {
+            av = Number(av);
+            bv = Number(bv);
+          } else {
+            av = (av || '').toLowerCase();
+            bv = (bv || '').toLowerCase();
+          }
+          if (av < bv) return dir === 'asc' ? -1 : 1;
+          if (av > bv) return dir === 'asc' ? 1 : -1;
+          return 0;
+        });
+        rows.forEach(function (r) { tbody.appendChild(r); });
+        updateArrows(key, dir);
+      }
+
+      function updateArrows(activeKey, dir) {
+        headers.forEach(function (h) {
+          const span = h.querySelector('.sort-arrow');
+          if (!span) return;
+          if (h.dataset.sortKey === activeKey) {
+            span.textContent = dir === 'asc' ? '↑' : '↓';
+            span.classList.add('text-amber-400');
+            span.classList.remove('text-slate-500');
+          } else {
+            span.textContent = '↕';
+            span.classList.remove('text-amber-400');
+            span.classList.add('text-slate-500');
+          }
+        });
+      }
+
+      headers.forEach(function (h) {
+        h.addEventListener('click', function () {
+          const key = h.dataset.sortKey;
+          const type = h.dataset.sortType;
+          if (currentKey === key) {
+            currentDir = currentDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            currentKey = key;
+            currentDir = type === 'string' ? 'asc' : 'desc';
+          }
+          sortRows(currentKey, type, currentDir);
+        });
+      });
+
+      checkboxes.forEach(function (c) {
+        c.addEventListener('change', applyFilter);
+      });
+
+      levelMinInput.addEventListener('input', function () {
+        if (Number(levelMinInput.value) > Number(levelMaxInput.value)) {
+          levelMaxInput.value = levelMinInput.value;
+        }
+        applyFilter();
+      });
+      levelMaxInput.addEventListener('input', function () {
+        if (Number(levelMaxInput.value) < Number(levelMinInput.value)) {
+          levelMinInput.value = levelMaxInput.value;
+        }
+        applyFilter();
+      });
+
+      updateFill();
+    })();
+  </script>
+
+  <script>
+    (function () {
+      const status = document.getElementById('warm-status');
+      const url = "{% url 'mastery:warm_matches' game_name=game_name tag_line=tag_line %}";
+      fetch(url, { headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+        .then(function (res) {
+          if (res.ok && res.body.status === 'ok') {
+            status.textContent = 'Recent matches ready (' + res.body.count + ' cached). Click a champion for details.';
+            status.classList.remove('text-slate-500');
+            status.classList.add('text-emerald-500');
+          } else if (res.body && res.body.reason === 'rate_limited') {
+            status.textContent = 'Match history rate-limited; retry in ' + res.body.retry_after + 's.';
+            status.classList.add('text-amber-400');
+          } else {
+            status.textContent = 'Could not preload match history.';
+            status.classList.add('text-red-400');
+          }
+        })
+        .catch(function () {
+          status.textContent = 'Could not preload match history.';
+          status.classList.add('text-red-400');
+        });
+    })();
+  </script>
+{% else %}
+  <p class="text-slate-400">This player has no champion mastery data.</p>
+{% endif %}
+{% endblock %}

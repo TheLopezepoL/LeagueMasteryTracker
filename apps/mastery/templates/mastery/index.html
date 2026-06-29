@@ -1,0 +1,36 @@
+{% extends 'mastery/base.html' %}
+
+{% block title %}Search Riot ID{% endblock %}
+
+{% block content %}
+<div class="bg-slate-800 rounded-2xl p-8 shadow-lg">
+  <h1 class="text-2xl font-semibold mb-6">Search a Riot ID</h1>
+
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    <div>
+      <label for="{{ form.riot_id.id_for_label }}" class="block text-sm mb-1">
+        {{ form.riot_id.label }}
+      </label>
+      <input
+        type="text"
+        name="{{ form.riot_id.name }}"
+        id="{{ form.riot_id.id_for_label }}"
+        value="{{ form.riot_id.value|default_if_none:'' }}"
+        placeholder="GameName#TAG"
+        required
+        class="w-full rounded-lg bg-slate-900 border border-slate-700 px-4 py-2 focus:outline-none focus:border-amber-400"
+      />
+      {% if form.riot_id.errors %}
+        <p class="text-red-400 text-sm mt-1">{{ form.riot_id.errors.0 }}</p>
+      {% endif %}
+    </div>
+    <button
+      type="submit"
+      class="bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold rounded-lg px-5 py-2 transition"
+    >
+      Search
+    </button>
+  </form>
+</div>
+{% endblock %}
